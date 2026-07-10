@@ -30,5 +30,3 @@
 - `src/server.c` 提供 TCP 服务
 - `src/move.c` 与 `include/move.h` 管理机械臂运动控制
 - `tools/` 下包含测试客户端和单一功能程序
-
-如果需要进一步重构模块，请继续将 `src/` 内功能拆分为更小子模块。
