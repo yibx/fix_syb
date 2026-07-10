@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant Client
+    participant Server
+    participant Arm
+
+    Client->>Server: TCP move_request (type, x,y,z)
+    Server->>Arm: send_event(request_received_event)
+    Arm->>Server: notify_start_move_arm12
+    Server->>Server: g_server_state = server_request_sendout_state
+
+    Arm->>Arm: move_arm12()
+    Arm->>Arm: arm12_cmp_event
+    Arm->>Server: notify_start_move_arm1
+    Server->>Server: g_server_state = server_start_arm12
+
+    Arm->>Arm: move_arm1()
+    Arm->>Arm: arm1_cmp_event
+    Arm->>Server: notify_start_move_arm2
+    Server->>Server: g_server_state = server_start_arm1
+
+    Arm->>Arm: move_arm2()/move_arm3()
+    Arm->>Server: notify_adjusting (enter adjusting flow)
+    Server->>Server: g_server_state = server_start_arm3 / server_adjusting
+
+    loop Adjustment cycles
+      Server->>Client: client polls request_state -> returns rsp_*
+      Client->>Server: position_response / coor_response (vision/rtk input)
+      Server->>Arm: send_event(position_event / coor_event)
+      Arm->>Server: notify_* (first_direction/first_distance/get_closeX/try_lock/...)
+    end
+
+    Arm->>Server: notify_connect_cmp (lock success)
+    Server->>Server: g_server_state = server_connected_state
+    Client->>Server: recover_request (optional)
+    Server->>Arm: send_event(recover_received_event)
+    Arm->>Server: notify_back_cmp
+    Server->>Server: g_server_state = server_initial_state

@@ -1,0 +1,61 @@
+stateDiagram-v2
+    [*] --> server_initial_state
+    server_initial_state --> server_request_sendout_state: move_request
+    server_request_sendout_state --> server_connected_state: notify_connect_cmp
+    server_request_sendout_state --> server_rtk_issue_state: notify_RTK_issue
+    server_request_sendout_state --> server_pose_issue_state: notify_pose_issue
+    server_request_sendout_state --> server_incline1_issue_state: notify_incline1_issue
+    server_request_sendout_state --> server_incline2_issue_state: notify_incline2_issue
+    server_request_sendout_state --> server_start_arm12: notify_start_move_arm12
+
+    server_start_arm12 --> server_start_arm1: notify_start_move_arm1
+    server_start_arm1 --> server_start_arm2: notify_start_move_arm2
+    server_start_arm2 --> server_start_arm3: notify_start_move_arm3
+
+    server_start_arm3 --> server_wait_adjust: notify_adjusting
+    server_start_arm3 --> server_first_direction: notify_first_direction
+
+    server_adjusting --> server_wait_adjust: notify_wait_adjust
+    server_adjusting --> server_first_direction: notify_first_direction
+    server_adjusting --> server_first_distance: notify_first_distance
+    server_adjusting --> server_second_direction: notify_second_direction
+    server_adjusting --> server_getting_alt: notify_getting_alt
+    server_adjusting --> server_adjust_alt: notify_adjust_alt
+    server_adjusting --> server_third_direction: notify_third_direction
+    server_adjusting --> server_get_close1: notify_get_close1
+    server_adjusting --> server_get_close2: notify_get_close2
+    server_adjusting --> server_get_close3: notify_get_close3
+    server_adjusting --> server_get_close4: notify_get_close4
+    server_adjusting --> server_connected_state: notify_connect_cmp
+    server_adjusting --> server_adjust_failue: notify_failue
+    server_adjusting --> server_leave: notify_leave
+    server_adjusting --> server_recover: notify_leave_complete
+
+    server_wait_adjust --> server_adjusting: position_response / position_lost
+    server_first_direction --> server_adjusting: position_response / position_lost
+    server_first_distance --> server_adjusting: position_response / position_lost
+    server_second_direction --> server_adjusting: position_response / position_lost
+    server_getting_alt --> server_adjusting: coor_response
+    server_adjust_alt --> server_adjusting: coor_response
+    server_try_lock --> server_adjusting: coor_response
+    server_leave --> server_adjusting: coor_response
+
+    server_get_close1 --> server_adjusting: coor_response
+    server_get_close2 --> server_adjusting: coor_response
+    server_get_close3 --> server_adjusting: coor_response
+    server_get_close4 --> server_adjusting: coor_response
+
+    server_connected_state --> server_recover_sendout_state: recover_request
+    server_recover_sendout_state --> server_initial_state: notify_back_cmp
+    server_recover_sendout_state --> server_leave: notify_leave
+
+    server_recover --> server_recover_complete: notify_back_cmp
+    server_recover_complete --> server_initial_state: reset_request
+
+    server_pose_issue_state --> server_initial_state: reset_request
+    server_incline1_issue_state --> server_initial_state: reset_request
+    server_incline2_issue_state --> server_initial_state: reset_request
+    server_rtk_issue_state --> server_initial_state: reset_request
+
+    server_request_sendout_state --> server_unexpect_state: unexpected
+    note right of server_unexpect_state: 兜底未预期状态

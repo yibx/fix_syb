@@ -1,0 +1,48 @@
+stateDiagram-v2
+    [*] --> arm_unknown_state
+
+    arm_unknown_state --> arm_incline1_issue: check_incline1() == false / notify_incline1_issue
+    arm_unknown_state --> arm_incline2_issue: check_incline2() == false / notify_incline2_issue
+    arm_unknown_state --> arm_pose_issue: check_arms() == false / notify_pose_issue
+    arm_unknown_state --> arm_initial_state: request_received_event / notify_start_move_arm12
+
+    arm_initial_state --> arm_above_ship_state: arm12_cmp_event / notify_start_move_arm1
+    arm_above_ship_state --> arm1_ready_state: arm1_cmp_event / notify_start_move_arm2
+    arm1_ready_state --> arm2_ready_state: arm2_cmp_event / notify_start_move_arm3
+    arm2_ready_state --> arm_wait_adjust: arm3_cmp_event / notify_adjusting
+
+    arm_wait_adjust --> arm_first_direction: position_event [target in front] / notify_first_direction
+    arm_wait_adjust --> arm_wait_adjust: position_event [target not ready] / notify_wait_adjust
+    arm_wait_adjust --> arm_encounter_issue: position_lost_event xN / notify_failue
+
+    arm_first_direction --> arm_first_distance: position_event [aligned] / notify_first_distance
+    arm_first_distance --> arm_second_direction: position_event [aligned] / notify_second_direction
+    arm_second_direction --> arm_getting_alt: position_event [aligned] / notify_getting_alt
+
+    arm_getting_alt --> arm_adjust_alt: coor_event / notify_adjust_alt
+    arm_adjust_alt --> arm_third_direction: coor_event [alt reached] / notify_third_direction
+    arm_third_direction --> arm_get_close1: position_event [aligned] / notify_get_close1
+
+    arm_get_close1 --> arm_get_close1_lr: coor_event [needs LR adjust] / notify_get_close1
+    arm_get_close1_lr --> arm_get_close2: coor_event [LR done] / notify_get_close2
+    arm_get_close2 --> arm_get_close3: coor_event [close enough] / notify_get_close3
+    arm_get_close3 --> arm_get_close4: coor_event [alt ok] / notify_get_close4
+    arm_get_close4 --> arm_try_lock: coor_event [ready] / notify_try_lock
+
+    arm_try_lock --> arm4_ready_state: coor_event [lock ok] / notify_connect_cmp
+    arm4_ready_state --> arm_start_back_state: recover_received_event / back_arm4
+    arm_start_back_state --> arm_on_leave: arm4_backed_event / notify_leave
+    arm_on_leave --> arm4_back_state: coor_event [left complete] / notify_leave_complete
+
+    arm4_back_state --> arm3_back_state: arm3_backed_event
+    arm3_back_state --> arm2_back_state: arm2_backed_event
+    arm2_back_state --> arm_recovered: arm1_backed_event / notify_back_cmp
+    arm_recovered --> arm_unknown_state: reset_event
+
+    %% Error/reset transitions
+    arm_incline1_issue --> arm_unknown_state: reset_event
+    arm_incline2_issue --> arm_unknown_state: reset_event
+    arm_RTK_issue --> arm_unknown_state: reset_event
+    arm_pose_issue --> arm_unknown_state: reset_event
+
+    note right of arm_encounter_issue: 通用失败/异常状态，可通过 reset_event 复位
